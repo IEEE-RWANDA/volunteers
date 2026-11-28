@@ -11,7 +11,6 @@ import ActionModal from "./ActionModal";
 import CalendarEventActions from "./CalendarEventActions";
 
 const calendarMessages: Record<string, string> = {
-  "calendar-approved": "Event approved for the IEEE Rwanda Events page. It can now be published to the public calendar.",
   "calendar-published": "Event published to the public calendar.",
   "calendar-forbidden": "Only the Secretary and delegated calendar reviewers can approve or publish events.",
   "calendar-details": "Complete the event title, description, venue, vTools link and valid start/end times before approval.",

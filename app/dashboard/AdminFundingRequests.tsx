@@ -1,3 +1,6 @@
+import FundingRequestTable from "./FundingRequestTable";
+import ActionModal from "./ActionModal";
+import { volunteerUnits } from "@/lib/volunteer-units";
 import { formatUsd } from "@/lib/fund-amounts";
 import { allFundingRequests, volunteerEvents } from "@/lib/volunteer-store";
 import { kigaliToday } from "@/lib/volunteer-hours";
@@ -17,7 +20,9 @@ const messages: Record<string, { text: string; error?: boolean }> = {
 };
 
 export default async function AdminFundingRequests({ status, officerTitle }: { status?: string; officerTitle?: OfficerTitle }) {
-  const [requests, events] = await Promise.all([allFundingRequests(), volunteerEvents()]);
+  const [requests, events, units] = await Promise.all([allFundingRequests(), volunteerEvents(), volunteerUnits()]);
+  const eventsById = new Map(events.map(event => [event.id, event]));
+  const unitNames = new Map(units.map(unit => [unit.id, unit.label]));
   const eventIds = new Set(events.map(event => event.id));
   const message = status && Object.hasOwn(messages, status) ? messages[status] : null;
   const today = kigaliToday();
@@ -31,19 +36,7 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
         </p>
       )}
       {requests.length ? (
-        <div className="mt-4 scrollable-table" role="region" aria-labelledby="admin-funding" tabIndex={0}>
-          <table className="w-full min-w-[48rem] text-left text-sm">
-            <thead className="border-b border-line bg-paper-2 text-navy">
-              <tr>
-                <th scope="col" className="px-3 py-2">Activity</th>
-                <th scope="col" className="px-3 py-2">Lead volunteer</th>
-                <th scope="col" className="px-3 py-2">Funding</th>
-                <th scope="col" className="px-3 py-2">Status</th>
-                <th scope="col" className="px-3 py-2">Review</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {requests.map(request => {
+        <FundingRequestTable rows={requests.map(request => {
                 const approvals = request.fundingApprovals ?? [];
                 const approvedRoles = new Set(approvals.map(approval => approval.officerTitle));
                 const viewerApproved = officerTitle && approvedRoles.has(officerTitle);
@@ -51,7 +44,11 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                   ...(request.fundAllocations?.map(item => `${item.name} (${formatUsd(item.cents)})`) ?? request.listedFunds?.map(item => item.name) ?? []),
                   request.fundingSource,
                 ].filter(Boolean).join(", ");
-                return (
+                const linked = eventsById.get(request.fundingEventId ?? "");
+                const unit = unitNames.get(linked?.eventUnitId ?? "") ?? linked?.committee ?? request.committee;
+                const requestStatus = request.releasedAt ? "Released" : request.approvedAt ? "Approved" : "Pending";
+                const approvalsComplete = Number(approvedRoles.has("Chair")) + Number(approvedRoles.has("Treasurer")) + Number(approvedRoles.has("Vice Chair") || approvedRoles.has("Secretary"));
+                return { id: request.id, title: request.title, sources, volunteer: request.email || request.submittedBy, volunteerName: request.leadVolunteerName ?? "", unit, status: requestStatus, content: (
                   <tr key={request.id} className="align-top">
                     <th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">
                       {request.fundingEventId && eventIds.has(request.fundingEventId) ? (
@@ -73,14 +70,25 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                       {request.demo && <p className="mt-1">Demo data</p>}
                     </td>
                     <td className="px-3 py-3">
-                      <span className="inline-block rounded-full bg-paper-2 px-2.5 py-1 text-xs font-semibold text-navy">
-                        {request.releasedAt ? "Released" : request.approvedAt ? "Approved" : "Awaiting approval"}
-                      </span>
-                      {request.releasedAt && <p className="mt-1 text-ink-soft">{request.releasedAmount} on {request.releasedAt.slice(0, 10)}</p>}
+                      <div className="flex min-w-32 flex-col items-start gap-2">
+                        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${request.releasedAt ? "bg-emerald-50 text-emerald-800" : request.approvedAt ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-900"}`}>
+                          <svg aria-hidden="true" className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{request.releasedAt ? <><path d="m5 12 4 4L19 6" /><path d="M19 13v6H5V5h9" /></> : request.approvedAt ? <path d="m5 12 4 4L19 6" /> : <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>}</svg>
+                          {requestStatus}
+                        </span>
+                        {!request.approvedAt && !request.releasedAt && <div className="w-28"><p className="text-xs text-ink-soft">{approvalsComplete} of 3 approvals</p><div className="mt-1 flex gap-1" aria-hidden="true">{[0, 1, 2].map(step => <span key={step} className={`h-1 flex-1 rounded-full ${step < approvalsComplete ? "bg-blue" : "bg-line"}`} />)}</div></div>}
+                        {request.releasedAt && <div className="text-xs leading-relaxed"><p className="font-semibold text-navy">{request.releasedAmount}</p><time className="text-ink-soft" dateTime={request.releasedAt}>{request.releasedAt.slice(0, 10)}</time></div>}
+                      </div>
                     </td>
                     <td className="px-3 py-3">
-                      <details className="min-w-32">
-                        <summary className="cursor-pointer font-semibold text-blue">View request</summary>
+                      <ActionModal label={`Review ${request.title}`} title={request.title} icon="role" triggerClassName="inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-md border border-line bg-paper px-3 py-2 text-xs font-semibold text-blue transition-colors hover:border-blue hover:bg-paper-2" trigger={<><svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h6" /></svg>{request.releasedAt ? "View request" : "Review request"}</>}>
+                        <div className="space-y-4 text-sm">
+                          <dl className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-paper-2 p-4">
+                            <div><dt className="text-xs text-ink-soft">Requested</dt><dd className="mt-1 font-semibold text-navy">{request.amount}</dd></div>
+                            <div><dt className="text-xs text-ink-soft">Status</dt><dd className="mt-1 font-semibold text-navy">{requestStatus}</dd></div>
+                            <div className="col-span-2"><dt className="text-xs text-ink-soft">Lead volunteer</dt><dd className="mt-1 wrap-anywhere text-navy">{request.leadVolunteerName && <>{request.leadVolunteerName}<br /></>}{request.email || request.submittedBy}</dd></div>
+                            {sources && <div className="col-span-2"><dt className="text-xs text-ink-soft">Funding sources</dt><dd className="mt-1 wrap-anywhere text-navy">{sources}</dd></div>}
+                            {request.releasedAt && <div className="col-span-2"><dt className="text-xs text-ink-soft">Released</dt><dd className="mt-1 font-semibold text-navy">{request.releasedAmount} · {request.releasedAt.slice(0, 10)}</dd></div>}
+                          </dl>
                         {request.organizers?.length ? (
                           <p className="mt-2 wrap-anywhere text-sm text-ink-soft">
                             <strong className="text-navy">Organizers</strong> · {request.organizers.map(member => member.name).join(", ")}
@@ -88,7 +96,7 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                         ) : null}
                         {(!request.approvedAt || approvals.length > 0) && (
                           <div className="mt-3">
-                            <p className="text-sm font-semibold text-navy">Officer approvals · {approvals.length} recorded · 3 required</p>
+                            <h3 className="font-semibold text-navy">Officer approvals</h3><p className="mt-1 text-xs text-ink-soft">{approvalsComplete} of 3 required approvals</p>
                             <div className="mt-2 flex flex-wrap gap-2 text-xs">
                               {(["Chair", "Treasurer", "Vice Chair or Secretary"] as const).map(role => {
                                 const complete = role === "Vice Chair or Secretary"
@@ -99,7 +107,7 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                             </div>
                           </div>
                         )}
-                        <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm text-ink-soft">{request.details}</p>
+                        <section><h3 className="font-semibold text-navy">Activity details</h3><p className="mt-2 whitespace-pre-wrap wrap-anywhere text-ink-soft">{request.details}</p></section>
                         {request.intendedUse && <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm text-ink-soft"><strong>Intended use of funds:</strong> {request.intendedUse}</p>}
                         {request.vtools && (
                           <p className="mt-2 text-sm">
@@ -107,7 +115,7 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                           </p>
                         )}
                         {request.attachments.length > 0 && (
-                          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                          <div className="rounded-lg border border-line p-3"><h3 className="mb-2 font-semibold text-navy">Supporting documents</h3><div className="flex flex-col gap-2">
                             {request.attachments.map((file, index) => (
                               <a className="action-link wrap-anywhere" key={index} href={`/api/funding-requests/${request.id}/${index}`}>
                                 {request.attachmentLabels?.[index] ? `${request.attachmentLabels[index]} · ` : <>
@@ -120,7 +128,7 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                                 {file}
                               </a>
                             ))}
-                          </p>
+                          </div></div>
                         )}
                         {request.receiptsAcknowledgedAt && <p className="mt-2 text-sm text-ink-soft">Receipts policy acknowledged{request.receiptFormatAcknowledged && " · EBM or POS receipts confirmed"}</p>}
                         {request.releasedAt ? null : request.approvedAt ? (
@@ -155,14 +163,12 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                             <button className="btn btn-primary" type="submit">Approve as {officerTitle}</button>
                           </form>
                         ) : !request.approvedAt ? <p className="mt-3 text-sm text-ink-soft">{viewerApproved ? `Approved by you as ${officerTitle}.` : "Officer approval required."}</p> : null}
-                      </details>
+                        </div>
+                      </ActionModal>
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                ) };
+              })} />
       ) : <p className="mt-4 text-sm text-ink-soft">No funding requests yet.</p>}
     </section>
   );

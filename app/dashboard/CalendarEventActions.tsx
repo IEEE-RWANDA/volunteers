@@ -39,7 +39,6 @@ export default function CalendarEventActions({ eventId, approved, updating = fal
         const result = await reviewCalendarEventInline(form);
         if (result === "calendar-approved") {
           update(eventId, updating ? "Update approved" : "Approved");
-          setMessage("Approved. Calendar unchanged.");
         } else if (result === "calendar-published") {
           update(eventId, "Published");
         } else {
