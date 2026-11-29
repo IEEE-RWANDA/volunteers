@@ -44,3 +44,6 @@ next-env.d.ts
 /.volunteer-data/
 
 !.env.example
+
+# PDF.js runtime assets are copied from the pinned dependency at build time.
+/public/pdfjs/

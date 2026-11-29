@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PdfPreview from "./PdfPreview";
 
 export default function ReportAttachment({ href, label, pdf }: { href: string; label: string; pdf: boolean }) {
   const [preview, setPreview] = useState(false);
@@ -15,7 +16,7 @@ export default function ReportAttachment({ href, label, pdf }: { href: string; l
           </button>
         )}
       </div>
-      {preview && <iframe className="h-80 w-full min-w-56 rounded-md border border-line" title={`PDF preview for ${label}`} src={`${href}&preview=1`} />}
+      {preview && <PdfPreview key={href} href={`${href}${href.includes("?") ? "&" : "?"}preview=1`} label={label} />}
     </div>
   );
 }
