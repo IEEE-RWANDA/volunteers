@@ -3,8 +3,8 @@ import { fundingReport } from "./funding-reports";
 import { usdCents } from "./fund-amounts";
 import type { FundAllocation, Submission } from "./volunteer-intake";
 
-type ListedFund = { id: string; name: string; amount?: string; cents?: number; volunteerEmail?: string; unitId?: string; unitName?: string; treasuryRowId?: string };
-export type FundBalance = { id: string; name: string; remainingCents: number; assignedCents?: number; unitId?: string; unitName?: string };
+type ListedFund = { id: string; name: string; amount?: string; cents?: number; volunteerEmail?: string; unitId?: string; unitName?: string; treasuryRowId?: string; receivedAt?: string };
+export type FundBalance = { id: string; name: string; remainingCents: number; assignedCents?: number; unitId?: string; unitName?: string; receivedAt?: string };
 
 export async function listedFunds(releases?: Awaited<ReturnType<typeof allocatedReleases>>): Promise<(FundBalance & { volunteerEmail?: string; treasuryRowId?: string })[]> {
   const [paths, ledger, baseline] = await Promise.all([listIntakeRecords("listed-funds"), releases ?? allocatedReleases(),
@@ -26,6 +26,7 @@ export async function listedFunds(releases?: Awaited<ReturnType<typeof allocated
       unitId: fund.unitId,
       unitName: fund.unitName,
       treasuryRowId: fund.treasuryRowId,
+      receivedAt: fund.receivedAt,
       assignedCents: available,
       remainingCents: available - (spent.get(fund.id) ?? 0),
     };

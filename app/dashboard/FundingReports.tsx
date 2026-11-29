@@ -1,3 +1,4 @@
+import DatedList from "./DatedList";
 import FundingReportForm from "@/app/components/FundingReportForm";
 import type { ReportStatus } from "@/lib/funding-reports";
 import type { Submission } from "@/lib/volunteer-intake";
@@ -9,11 +10,10 @@ export function ReleasedFunds({ records, statuses }: { records: Submission[]; st
     <section className="panel mb-5" aria-labelledby="released-funds">
       <h2 id="released-funds" className="panel-title">Released funds</h2>
       {released.length ? (
-        <ul className="mt-3 divide-y divide-line">
-          {released.map(record => {
+        <DatedList rows={released.map(record => {
             const status = statuses.get(record.id);
             const action = status?.review?.decision === "returned" ? "Resubmit report" : "Submit report";
-            return (
+            return { id: record.id, date: record.releasedAt ?? "", content: (
               <li key={record.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 py-3">
                 <div className="min-w-0">
                   <p className="wrap-anywhere font-semibold text-navy">{record.title}</p>
@@ -34,9 +34,8 @@ export function ReleasedFunds({ records, statuses }: { records: Submission[]; st
                   </div>
                 )}
               </li>
-            );
-          })}
-        </ul>
+            ) };
+          })} />
       ) : <p className="mt-3 text-sm text-ink-soft">Released funds will appear here.</p>}
     </section>
   );
@@ -69,14 +68,12 @@ export default function FundingReports({ records, statuses, saved, requestId }: 
         <p className="mt-3 text-sm text-ink-soft">{funding.some(record => record.releasedAt) ? "All released funds have a report." : "Reports can be submitted once funds are released."}</p>
       )}
       {completed.length > 0 && (
-        <ul className="mt-4 divide-y divide-line border-t border-line">
-          {completed.map(record => (
+        <DatedList rows={completed.map(record => ({ id: record.id, date: record.receivedAt, content: (
             <li className="flex flex-wrap items-baseline justify-between gap-2 py-2.5" key={record.id}>
               <span className="wrap-anywhere font-semibold text-navy">{record.title}</span>
               <span className="text-sm text-ink-soft">{statuses.get(record.id)?.label}</span>
             </li>
-          ))}
-        </ul>
+          ) }))} />
       )}
     </section>
   );

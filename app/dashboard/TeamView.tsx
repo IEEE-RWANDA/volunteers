@@ -127,7 +127,7 @@ export default async function TeamView({ access, status }: { access: Access; sta
                   const event = eventsById.get(request?.fundingEventId ?? "");
                   const unit = unitNames.get(event?.eventUnitId ?? "") ?? event?.committee ?? report.committee;
                   const date = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Kigali" }).format(new Date(value));
-                  return { id: report.requestId, title: report.title, volunteer: report.submittedBy, unit, status, documents: report.attachments.map(file => file.name).join(" "), content: (
+                  return { id: report.requestId, date: report.receivedAt, title: report.title, volunteer: report.submittedBy, unit, status, documents: report.attachments.map(file => file.name).join(" "), content: (
 
                         <tr key={report.requestId} className="align-top">
                           <th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">

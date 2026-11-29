@@ -1,3 +1,4 @@
+import DatedTable from "./DatedTable";
 import { eventForVolunteerForm, eventTreasuryNotes } from "@/lib/event-descriptions";
 import { treasuryHistoryOwner } from "./TreasuryHistory";
 import Link from "next/link";
@@ -20,14 +21,10 @@ export default async function OwnEvents({ email, editId, saved, organizers, even
     {saved && events.some(event => event.id === saved) && <p role="status" className="panel text-sm text-blue">Event changes saved for calendar review. The public calendar has not been changed.</p>}
     {events.length > 0 && <section className="panel" aria-labelledby="your-events-title">
       <h2 id="your-events-title" className="panel-title">Your events and activities</h2>
-      <div className="mt-4 scrollable-table" role="region" aria-label="Your events and activities" tabIndex={0}>
-        <table className="w-full text-left text-sm"><thead className="border-b border-line bg-paper-2 text-navy"><tr><th scope="col" className="px-3 py-2">Activity</th><th scope="col" className="px-3 py-2">Starts (CAT)</th><th scope="col" className="px-3 py-2">Calendar</th><th scope="col" className="px-3 py-2"><span className="sr-only">Edit</span></th></tr></thead>
-          <tbody className="divide-y divide-line">{events.map(event => {
+      <DatedTable label="Your events and activities" headings={["Activity", "Starts (CAT)", "Calendar", ""]} rows={events.map(event => {
             const state = calendarEventState(event, decisions.get(event.id));
-            return <tr key={event.id}><th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">{event.title}</th><td className="px-3 py-3 text-ink-soft">{event.date.replace("T", " ")}</td><td className="px-3 py-3 text-ink-soft">{state.published ? "Published" : state.approved ? "Approved for publication" : state.updating ? "Changes need review" : "Needs review"}</td><td className="px-3 py-3"><Link className="action-link" href={`/?section=events&edit=${event.id}#event-form`} aria-label={`Edit ${event.title}`}>Edit</Link></td></tr>;
-          })}</tbody>
-        </table>
-      </div>
+            return { id: event.id, date: event.date, content: <tr key={event.id}><th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">{event.title}</th><td className="px-3 py-3 text-ink-soft">{event.date.replace("T", " ")}</td><td className="px-3 py-3 text-ink-soft">{state.published ? "Published" : state.approved ? "Approved for publication" : state.updating ? "Changes need review" : "Needs review"}</td><td className="px-3 py-3"><Link className="action-link" href={`/?section=events&edit=${event.id}#event-form`} aria-label={`Edit ${event.title}`}>Edit</Link></td></tr> };
+          })} />
     </section>}
     <section id="event-form" className="panel scroll-mt-24">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="panel-title">{record ? "Edit event or activity" : "Event/activity submission"}</h2>{record && <Link className="action-link text-sm" href="/?section=events">Cancel editing</Link>}</div>

@@ -1,24 +1,28 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { orderByDate, type DateOrder } from "@/lib/date-order";
+import DateOrderSelect from "./DateOrderSelect";
 
-type ReportRow = { id: string; title: string; documents: string; volunteer: string; unit: string; status: string; content: ReactNode };
-const field = "mt-1 h-11 w-full min-w-0 rounded-md border border-line bg-paper px-3 text-sm font-normal text-ink";
+type ReportRow = { id: string; title: string; documents: string; volunteer: string; unit: string; status: string; date: string; content: ReactNode };
+const field = "mt-1 h-12 w-full min-w-0 rounded-md border border-line bg-paper px-3 text-sm font-normal text-ink";
 
 export default function FundingReportTable({ rows }: { rows: ReportRow[] }) {
+  const [dateOrder, setDateOrder] = useState<DateOrder>("newest");
   const [search, setSearch] = useState("");
   const [volunteer, setVolunteer] = useState("");
   const [unit, setUnit] = useState("");
   const [status, setStatus] = useState("");
   const query = search.trim().toLowerCase();
-  const visible = rows.filter(row => (!query || `${row.title} ${row.documents} ${row.volunteer} ${row.unit}`.toLowerCase().includes(query)) && (!volunteer || row.volunteer === volunteer) && (!unit || row.unit === unit) && (!status || row.status === status));
+  const visible = orderByDate(rows.filter(row => (!query || `${row.title} ${row.documents} ${row.volunteer} ${row.unit}`.toLowerCase().includes(query)) && (!volunteer || row.volunteer === volunteer) && (!unit || row.unit === unit) && (!status || row.status === status)), row => row.date, dateOrder);
   const volunteers = [...new Map(rows.map(row => [row.volunteer, row.volunteer])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   return <>
-    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
       <label className="min-w-0 text-sm font-semibold">Search reports<input type="search" className={field} value={search} onChange={event => setSearch(event.target.value)} placeholder="Activity or document" /></label>
       <label className="min-w-0 text-sm font-semibold">Volunteer<select aria-label="Volunteer" className={field} value={volunteer} onChange={event => setVolunteer(event.target.value)}><option value="">All volunteers</option>{volunteers.map(([email, label]) => <option key={email} value={email}>{label}</option>)}</select></label>
       <label className="min-w-0 text-sm font-semibold">Organization<select aria-label="Organization" className={field} value={unit} onChange={event => setUnit(event.target.value)}><option value="">All organizations</option>{[...new Set(rows.map(row => row.unit))].filter(Boolean).sort().map(value => <option key={value}>{value}</option>)}</select></label>
       <label className="min-w-0 text-sm font-semibold">Report status<select aria-label="Report status" className={field} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{["Report submitted", "Report approved", "Changes requested"].map(value => <option key={value}>{value}</option>)}</select></label>
+      <DateOrderSelect value={dateOrder} onChange={setDateOrder} />
     </div>
     <p role="status" className="mt-3 text-sm text-ink-soft">{visible.length} of {rows.length} reports</p>
     <div className="mt-4 scrollable-table" role="region" aria-labelledby="admin-reports" tabIndex={0}>

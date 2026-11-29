@@ -31,17 +31,11 @@ export async function assignReleaseEvent(form: FormData) {
   redirect(`/?section=team&tab=balances&view=releases&team=${status}#fund-balances`);
 }
 
-export async function assignBalanceFund(form: FormData) {
+export async function assignBalanceFundInline(form: FormData) {
   const access = await getTeamAccess();
-  if (access?.role !== "admin" || access.email !== treasuryHistoryOwner) redirect("/");
-  let status: string;
+  if (access?.role !== "admin" || access.email !== treasuryHistoryOwner) return "forbidden";
   try {
-    const saved = await assignTreasuryFund(String(form.get("rowId") ?? ""), String(form.get("volunteerEmail") ?? ""),
-      String(form.get("unitId") ?? ""), access.email);
-    status = saved ? "fund-assigned" : "fund-assignment-invalid";
-  } catch {
-    status = "fund-assignment-write";
-  }
-  revalidatePath("/");
-  redirect(`/?section=team&tab=balances&team=${status}#fund-balances`);
+    return await assignTreasuryFund(String(form.get("rowId") ?? ""), String(form.get("volunteerEmail") ?? ""),
+      String(form.get("unitId") ?? ""), access.email) ? "saved" : "invalid";
+  } catch { return "error"; }
 }

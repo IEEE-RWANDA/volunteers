@@ -48,7 +48,7 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                 const unit = unitNames.get(linked?.eventUnitId ?? "") ?? linked?.committee ?? request.committee;
                 const requestStatus = request.releasedAt ? "Released" : request.approvedAt ? "Approved" : "Pending";
                 const approvalsComplete = Number(approvedRoles.has("Chair")) + Number(approvedRoles.has("Treasurer")) + Number(approvedRoles.has("Vice Chair") || approvedRoles.has("Secretary"));
-                return { id: request.id, title: request.title, sources, volunteer: request.email || request.submittedBy, volunteerName: request.leadVolunteerName ?? "", unit, status: requestStatus, content: (
+                return { id: request.id, date: request.date || request.receivedAt, title: request.title, sources, volunteer: request.email || request.submittedBy, volunteerName: request.leadVolunteerName ?? "", unit, status: requestStatus, content: (
                   <tr key={request.id} className="align-top">
                     <th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">
                       {request.fundingEventId && eventIds.has(request.fundingEventId) ? (

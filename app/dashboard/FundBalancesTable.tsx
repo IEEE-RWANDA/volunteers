@@ -1,26 +1,34 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { orderByDate, type DateOrder } from "@/lib/date-order";
+import DateOrderSelect from "./DateOrderSelect";
 import { formatUsd } from "@/lib/fund-amounts";
 import { fundReleaseStatus } from "@/lib/fund-release-status";
 
+type Assignment = { volunteerEmail: string; unitId: string; unitName: string };
+const FundAssignments = createContext<{ assignments: Record<string, Assignment>; update: (id: string, assignment: Assignment) => void }>({ assignments: {}, update: () => {} });
+export const useFundAssignments = () => useContext(FundAssignments);
+
 type Option = { id: string; label: string };
-type Row = { id: string; name: string; reference: string; volunteerEmail?: string; unitId?: string; incoming: number; released: number; balance: number; content: ReactNode };
+type Row = { id: string; name: string; reference: string; date: string; volunteerEmail?: string; unitId?: string; incoming: number; released: number; balance: number; content: ReactNode };
 
 export default function FundBalancesTable({ rows, volunteers, units }: { rows: Row[]; volunteers: Option[]; units: Option[] }) {
+  const [assignments, setAssignments] = useState<Record<string, Assignment>>({});
+  const [dateOrder, setDateOrder] = useState<DateOrder>("newest");
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const [volunteer, setVolunteer] = useState("");
   const [unit, setUnit] = useState("");
   const [releaseStatus, setReleaseStatus] = useState("");
-  const visible = rows.filter(row => (!query || `${row.name} ${row.reference}`.toLowerCase().includes(query)) &&
+  const visible = orderByDate(rows.map(row => ({ ...row, ...assignments[row.id] })).filter(row => (!query || `${row.name} ${row.reference}`.toLowerCase().includes(query)) &&
     (!volunteer || (volunteer === "unassigned" ? !row.volunteerEmail : row.volunteerEmail === volunteer)) &&
     (!unit || (unit === "unassigned" ? !row.unitId : row.unitId === unit)) &&
-    (!releaseStatus || fundReleaseStatus(row) === releaseStatus));
+    (!releaseStatus || fundReleaseStatus(row) === releaseStatus)), row => row.date, dateOrder);
   const totals = visible.reduce((sum, row) => ({ incoming: sum.incoming + row.incoming, released: sum.released + row.released, balance: sum.balance + row.balance }), { incoming: 0, released: 0, balance: 0 });
 
-  return <>
-    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  return <FundAssignments.Provider value={{ assignments, update: (id, assignment) => setAssignments(previous => ({ ...previous, [id]: assignment })) }}>
+    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
       <label className="min-w-0 text-sm font-semibold">Search funds
         <input type="search" className="login-input h-12 min-w-0 max-w-full" placeholder="Funding source or activity name" value={search} onChange={event => setSearch(event.target.value)} />
       </label>
@@ -46,6 +54,7 @@ export default function FundBalancesTable({ rows, volunteers, units }: { rows: R
           <option value="not-released">Not released yet</option>
         </select>
       </label>
+      <DateOrderSelect value={dateOrder} onChange={setDateOrder} />
       {(query || volunteer || unit || releaseStatus) && <button type="button" className="self-end rounded-md px-3 py-3 text-sm font-semibold text-blue" onClick={() => { setSearch(""); setVolunteer(""); setUnit(""); setReleaseStatus(""); }}>Clear filters</button>}
     </div>
     <div className="mt-4 scrollable-table" role="region" aria-label="Fund balances table" tabIndex={0}>
@@ -68,5 +77,5 @@ export default function FundBalancesTable({ rows, volunteers, units }: { rows: R
         </tfoot>
       </table>
     </div>
-  </>;
+  </FundAssignments.Provider>;
 }

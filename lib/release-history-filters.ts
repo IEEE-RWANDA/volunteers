@@ -36,7 +36,7 @@ export function groupEventReleases(rows: ReleaseHistoryRow[]) {
     const key = row.eventId ?? "unlinked";
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
-  return [...groups.entries()].sort(([a], [b]) => Number(a === "unlinked") - Number(b === "unlinked"));
+  return [...groups.entries()];
 }
 
 export function validateEventAllocations(eventIds: string[], amounts: string[], total: number | null, validEvents: Set<string>) {

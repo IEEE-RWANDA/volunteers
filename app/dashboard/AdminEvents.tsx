@@ -64,7 +64,7 @@ export default async function AdminEvents({ viewer, status }: { viewer: string; 
                   const description = publicEventDescription(event);
                   const unit = unitNames.get(event.eventUnitId ?? "") ?? event.committee;
                   const calendarStatus = state.published ? "Published" : state.approved ? state.updating ? "Update approved" : "Approved" : state.updating ? "Changes need review" : "Needs review";
-                  return { id: event.id, title: event.title, location: event.location ?? "", unit, lead: event.submittedBy, status: calendarStatus, content: (
+                  return { id: event.id, date: event.date, title: event.title, location: event.location ?? "", unit, lead: event.submittedBy, status: calendarStatus, content: (
                   <tr id={`activity-${event.id}`} className="scroll-mt-5 align-top target:bg-paper-2" key={event.id}>
                     <th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">
                       <ActionModal label={`View ${event.title}`} title={event.title} icon="role" trigger={<span>{event.title}</span>}>

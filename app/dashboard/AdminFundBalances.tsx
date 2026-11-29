@@ -1,3 +1,4 @@
+import FundAssignment from "./FundAssignment";
 import ReleaseAllocationForm from "./ReleaseAllocationForm";
 import FundBalancesTable from "./FundBalancesTable";
 import ActionModal from "./ActionModal";
@@ -10,7 +11,7 @@ import { treasuryHistoryOwner } from "./TreasuryHistory";
 import { roster } from "@/lib/volunteer-roster";
 import { volunteerUnits } from "@/lib/volunteer-units";
 import { listedFunds } from "@/lib/listed-funds";
-import { assignBalanceFund, assignReleaseEvent } from "./treasury-actions";
+import { assignReleaseEvent } from "./treasury-actions";
 import { readIntakeJson, volunteerEvents } from "@/lib/volunteer-store";
 import { fundReleaseDetails } from "@/lib/fund-release-details";
 
@@ -72,35 +73,9 @@ export default async function AdminFundBalances({ email, status }: { email: stri
                 </td>
                 <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${row.balance < 0 ? "text-red-700" : "text-navy"}`}>{formatUsd(row.balance)}</td>
                 <td className="min-w-44 px-3 py-3">
-                  {assigned?.volunteerEmail && (
-                    <div className="mb-2 text-sm">
-                      <p>{volunteers.find(person => person.email === assigned.volunteerEmail)?.name ?? assigned.volunteerEmail}</p>
-                      {assigned.unitName && <p className="mt-1 text-xs text-ink-soft">{units.find(unit => unit.id === assigned.unitId)?.label ?? assigned.unitName}</p>}
-                    </div>
-                  )}
-                  {row.incoming > 0 && row.balance > 0 ? (
-                    <ActionModal compact icon={assigned?.volunteerEmail ? "edit" : "plus"}
-                      label={`${assigned?.volunteerEmail ? "Edit assignment for" : "Assign funds from"} ${row.name}`}
-                      title={assigned?.volunteerEmail ? "Edit fund assignment" : "Assign funds"}>
-                    <p className="mb-4 text-sm text-ink-soft">{row.name}</p>
-                    <form action={assignBalanceFund} aria-label={`Assign ${row.name}`} className="space-y-2">
-                      <input type="hidden" name="rowId" value={row.id} />
-                      <label className="block text-xs font-semibold">Volunteer
-                        <select name="volunteerEmail" required defaultValue={assigned?.volunteerEmail ?? ""} className="login-input">
-                          <option value="" disabled>Select volunteer</option>
-                          {volunteers.map(person => <option key={person.email} value={person.email}>{person.name} · {person.email}</option>)}
-                        </select>
-                      </label>
-                      <label className="block text-xs font-semibold">Unit
-                        <select name="unitId" required defaultValue={assigned?.unitId ?? ""} className="login-input">
-                          <option value="" disabled>Select unit</option>
-                          {units.map(unit => <option key={unit.id} value={unit.id}>{unit.label}</option>)}
-                        </select>
-                      </label>
-                      <button type="submit" className="btn btn-primary">{assigned?.volunteerEmail ? "Save" : "Assign"}</button>
-                    </form>
-                    </ActionModal>
-                  ) : <span className="text-ink-soft">No available balance</span>}
+                  <FundAssignment rowId={row.id} name={row.name} available={row.incoming > 0 && row.balance > 0} initial={assigned}
+                    volunteers={volunteers.map(person => ({ id: person.email, label: `${person.name} · ${person.email}` }))}
+                    units={units.map(unit => ({ id: unit.id, label: unit.label }))} />
                 </td>
               </tr>
               ) };

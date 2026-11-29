@@ -1,12 +1,15 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from "react";
+import { orderByDate, type DateOrder } from "@/lib/date-order";
+import DateOrderSelect from "./DateOrderSelect";
 import { formatUsd } from "@/lib/fund-amounts";
 import { expandReleaseAllocations, filterReleaseHistory, groupEventReleases, releaseAmountCents, releaseReportStatus, releaseReportColor, type ReleaseHistoryRow } from "@/lib/release-history-filters";
 
 export type FundReleaseRow = ReleaseHistoryRow;
 
 export default function FundReleaseHistory({ rows, assignmentControls = {} }: { rows: FundReleaseRow[]; assignmentControls?: Record<string, ReactNode> }) {
+  const [dateOrder, setDateOrder] = useState<DateOrder>("newest");
   const [search, setSearch] = useState("");
   const [actor, setActor] = useState("");
   const [event, setEvent] = useState("");
@@ -14,14 +17,14 @@ export default function FundReleaseHistory({ rows, assignmentControls = {} }: { 
   const allocatedRows = expandReleaseAllocations(rows);
   const events = [...new Map(allocatedRows.filter(row => row.eventId).map(row => [row.eventId!, row.eventTitle ?? row.title])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   const statuses = [...new Set(allocatedRows.map(row => releaseReportStatus(row.reported)))].sort();
-  const visible = filterReleaseHistory(allocatedRows, search, actor, event, status);
+  const visible = orderByDate(filterReleaseHistory(allocatedRows, search, actor, event, status), row => row.date, dateOrder);
   const total = visible.reduce((sum, row) => sum + (releaseAmountCents(row.amount) ?? 0), 0);
   const excluded = visible.filter(row => releaseAmountCents(row.amount) === null).length;
   const filtered = Boolean(search.trim() || actor || event || status);
   return (
     <section className="mt-6" aria-labelledby="release-history">
       <h3 id="release-history" className="font-semibold text-navy">Release history</h3>
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label className="min-w-0 text-sm font-semibold">Search releases
           <input type="search" className="login-input h-12 min-w-0 max-w-full" placeholder="Activity or transaction" value={search} onChange={e => setSearch(e.target.value)} />
         </label>
@@ -48,6 +51,7 @@ export default function FundReleaseHistory({ rows, assignmentControls = {} }: { 
             {statuses.map(item => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
+        <DateOrderSelect value={dateOrder} onChange={setDateOrder} />
         {filtered && <button type="button" className="rounded-md px-3 py-3 text-sm font-semibold text-blue" onClick={() => { setSearch(""); setActor(""); setEvent(""); setStatus(""); }}>Clear filters</button>}
       </div>
       <div className="mt-3 scrollable-table" role="region" aria-label="Release history table" tabIndex={0}>
