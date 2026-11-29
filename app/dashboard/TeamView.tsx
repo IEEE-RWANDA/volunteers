@@ -1,3 +1,5 @@
+import FundingReportTable from "./FundingReportTable";
+import ActionModal from "./ActionModal";
 import AdminFundBalances from "./AdminFundBalances";
 import { treasuryHistoryOwner } from "./TreasuryHistory";
 import ReportAttachment from "./ReportAttachment";
@@ -12,7 +14,7 @@ import AdminFundingRequests from "./AdminFundingRequests";
 import AdminEvents from "./AdminEvents";
 import VolunteerUnits from "./VolunteerUnits";
 import { addVolunteer } from "./team-actions";
-import { volunteerExperiences } from "@/lib/volunteer-units";
+import { volunteerExperiences, volunteerUnits } from "@/lib/volunteer-units";
 import { allFundingRequests, volunteerEvents } from "@/lib/volunteer-store";
 
 type Access = NonNullable<Awaited<ReturnType<typeof getTeamAccess>>>;
@@ -29,7 +31,10 @@ export default async function TeamView({ access, status }: { access: Access; sta
   const emails = members.map(member => member.email);
   const [totals, experiences] = await Promise.all([teamHourTotals(emails), volunteerExperiences(emails)]);
   const reports = access.role === "admin" ? await listFundingReports() : [];
-  const [requests, events] = access.role === "admin" ? await Promise.all([allFundingRequests(), volunteerEvents()]) : [[], []];
+  const [requests, events, units] = access.role === "admin" ? await Promise.all([allFundingRequests(), volunteerEvents(), volunteerUnits()]) : [[], [], []];
+  const requestsById = new Map(requests.map(request => [request.id, request]));
+  const eventsById = new Map(events.map(event => [event.id, event]));
+  const unitNames = new Map(units.map(unit => [unit.id, unit.label]));
   const eventIds = new Set(events.map(event => event.id));
   const reportActivities = new Map(requests.filter(request => request.fundingEventId && eventIds.has(request.fundingEventId))
     .map(request => [request.id, request.fundingEventId]));
@@ -116,19 +121,14 @@ export default async function TeamView({ access, status }: { access: Access; sta
               <h2 id="admin-reports" className="panel-title">Funding reports</h2>
               {reviewMessage && <p role="status" className="mt-2 text-sm font-semibold text-blue">{reviewMessage}</p>}
               {reports.length ? (
-                <div className="mt-4 scrollable-table" role="region" aria-label="Funding reports table" tabIndex={0}>
-                  <table className="w-full min-w-[44rem] text-left text-sm">
-                    <thead className="border-b border-line bg-paper-2 text-navy">
-                      <tr>
-                        <th scope="col" className="px-3 py-2">Activity</th>
-                        <th scope="col" className="px-3 py-2">Submitted by</th>
-                        <th scope="col" className="px-3 py-2">Status</th>
-                        <th scope="col" className="px-3 py-2">Version</th>
-                        <th scope="col" className="px-3 py-2">Review</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {reports.map(report => (
+                <FundingReportTable rows={reports.map(report => {
+                  const status = reportStatus(report.review).label;
+                  const request = requestsById.get(report.requestId);
+                  const event = eventsById.get(request?.fundingEventId ?? "");
+                  const unit = unitNames.get(event?.eventUnitId ?? "") ?? event?.committee ?? report.committee;
+                  const date = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Kigali" }).format(new Date(value));
+                  return { id: report.requestId, title: report.title, volunteer: report.submittedBy, unit, status, documents: report.attachments.map(file => file.name).join(" "), content: (
+
                         <tr key={report.requestId} className="align-top">
                           <th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">
                             {reportActivities.has(report.requestId) ? (
@@ -140,17 +140,31 @@ export default async function TeamView({ access, status }: { access: Access; sta
                           </th>
                           <td className="wrap-anywhere px-3 py-3 text-ink-soft">{report.submittedBy}</td>
                           <td className="px-3 py-3">
-                            <span className="inline-block rounded-full bg-paper-2 px-2.5 py-1 text-xs font-semibold text-navy">{reportStatus(report.review).label}</span>
+                            <div className="flex min-w-36 flex-col items-start gap-2">
+                              <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${report.review?.decision === "approved" ? "bg-emerald-50 text-emerald-800" : report.review?.decision === "returned" ? "bg-amber-50 text-amber-900" : "bg-sky-50 text-sky-800"}`}>
+                                <svg aria-hidden="true" className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{report.review?.decision === "approved" ? <path d="m5 12 4 4L19 6" /> : report.review?.decision === "returned" ? <><path d="m9 5-5 5 5 5M4 10h9a6 6 0 0 1 6 6v3" /></> : <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>}</svg>
+                                {status}
+                              </span>
+                              <time dateTime={report.review?.reviewedAt ?? report.receivedAt} className="text-xs text-ink-soft">{date(report.review?.reviewedAt ?? report.receivedAt)}</time>
+                            </div>
                           </td>
-                          <td className="px-3 py-3 text-ink-soft">{report.version}</td>
+                          <td className="px-3 py-3"><span className="inline-flex rounded-md bg-paper-2 px-2 py-1 text-xs font-semibold tabular-nums text-navy">v{report.version}</span></td>
                           <td className="px-3 py-3">
-                            <details className="min-w-32">
-                              <summary className="cursor-pointer font-semibold text-blue">View report</summary>
-                              <div className="mt-3 space-y-3">
-                                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                            <ActionModal label={`Review report for ${report.title}`} title={report.title} icon="role" triggerClassName="inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-md border border-line bg-paper px-3 py-2 text-xs font-semibold text-blue transition-colors hover:border-blue hover:bg-paper-2" trigger={<><svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h6" /></svg>{report.review ? "View report" : "Review report"}</>}>
+                              <div className="space-y-4 text-sm">
+                                <dl className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-paper-2 p-4">
+                                  <div><dt className="text-xs text-ink-soft">Status</dt><dd className="mt-1 font-semibold text-navy">{status}</dd></div>
+                                  <div><dt className="text-xs text-ink-soft">Version</dt><dd className="mt-1 font-semibold text-navy">{report.version}</dd></div>
+                                  <div className="col-span-2"><dt className="text-xs text-ink-soft">Submitted by</dt><dd className="mt-1 wrap-anywhere text-navy">{report.submittedBy}</dd></div>
+                                  <div className="col-span-2"><dt className="text-xs text-ink-soft">Organization</dt><dd className="mt-1 wrap-anywhere text-navy">{unit}</dd></div>
+                                  <div className="col-span-2"><dt className="text-xs text-ink-soft">Submitted (CAT)</dt><dd className="mt-1 text-navy">{date(report.receivedAt)}</dd></div>
+                                </dl>
+                                <section><h3 className="mb-2 font-semibold text-navy">Activity links</h3><div className="flex flex-wrap gap-x-4 gap-y-2">
                                   <a className="action-link" href={report.photos} target="_blank" rel="noreferrer">Event photos</a>
                                   <a className="action-link" href={report.vtools} target="_blank" rel="noreferrer">vTools event</a>
                                   {report.socialPost && <a className="action-link" href={report.socialPost} target="_blank" rel="noreferrer">Social media post</a>}
+                                </div></section>
+                                <section className="rounded-lg border border-line p-3"><h3 className="mb-3 font-semibold text-navy">Report documents</h3><div className="space-y-3">
                                   {report.attachments.map((file, index) => (
                                     <ReportAttachment
                                       key={file.path}
@@ -159,9 +173,9 @@ export default async function TeamView({ access, status }: { access: Access; sta
                                       pdf={/\.pdf$/i.test(file.name)}
                                     />
                                   ))}
-                                </div>
+                                </div>{!report.attachments.length && <p className="text-ink-soft">No documents attached.</p>}</section>
                                 {report.review?.comments && (
-                                  <p className="whitespace-pre-wrap wrap-anywhere rounded-md bg-paper-2 p-3 text-sm text-navy">{report.review.comments}</p>
+                                  <section className={`rounded-lg border p-3 ${report.review.decision === "returned" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}><h3 className="font-semibold">Review comments</h3><p className="mt-2 whitespace-pre-wrap wrap-anywhere">{report.review.comments}</p></section>
                                 )}
                                 {!report.review && (
                                   <form action={reviewReport} className="space-y-3 pt-2" aria-label={`Review report for ${report.title}`}>
@@ -178,13 +192,10 @@ export default async function TeamView({ access, status }: { access: Access; sta
                                   </form>
                                 )}
                               </div>
-                            </details>
+                            </ActionModal>
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                  ) };})} />
               ) : <p className="mt-3 text-sm text-ink-soft">Submitted funding reports will appear here.</p>}
             </section>
           ),
