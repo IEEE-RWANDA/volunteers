@@ -1,6 +1,7 @@
 import FundingRequestTable from "./FundingRequestTable";
 import ActionModal from "./ActionModal";
 import ReportAttachment from "./ReportAttachment";
+import ReviewComments from "./ReviewComments";
 import { volunteerUnits } from "@/lib/volunteer-units";
 import { formatUsd } from "@/lib/fund-amounts";
 import { allFundingRequests, volunteerEvents } from "@/lib/volunteer-store";
@@ -83,6 +84,7 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                     <td className="px-3 py-3">
                       <ActionModal label={`Review ${request.title}`} title={request.title} icon="role" triggerClassName="inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-md border border-line bg-paper px-3 py-2 text-xs font-semibold text-blue transition-colors hover:border-blue hover:bg-paper-2" trigger={<><svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h6" /></svg>{request.releasedAt ? "View request" : "Review request"}</>}>
                         <div className="space-y-4 text-sm">
+                          <ReviewComments kind="funding" id={request.id} reviewer />
                           <dl className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-paper-2 p-4">
                             <div><dt className="text-xs text-ink-soft">Requested</dt><dd className="mt-1 font-semibold text-navy">{request.amount}</dd></div>
                             <div><dt className="text-xs text-ink-soft">Status</dt><dd className="mt-1 font-semibold text-navy">{requestStatus}</dd></div>

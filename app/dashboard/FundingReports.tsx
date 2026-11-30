@@ -1,5 +1,6 @@
 import DatedList from "./DatedList";
 import FundingReportForm from "@/app/components/FundingReportForm";
+import ReviewComments from "./ReviewComments";
 import type { ReportStatus } from "@/lib/funding-reports";
 import type { Submission } from "@/lib/volunteer-intake";
 
@@ -48,10 +49,11 @@ export default function FundingReports({ records, statuses, saved, requestId }: 
   requestId?: string;
 }) {
   const funding = records.filter(record => record.kind === "funding");
-  const open = funding.filter(record => record.releasedAt && (!statuses.has(record.id) || statuses.get(record.id)?.review?.decision === "returned")).map(({ id, title, date }) => ({ id, title, date }));
-  const selected = open.find(request => request.id === requestId)?.id;
+  const canonical = funding.filter(record => !statuses.get(record.id)?.requestId || statuses.get(record.id)?.requestId === record.id);
+  const open = canonical.filter(record => record.releasedAt && (!statuses.has(record.id) || statuses.get(record.id)?.review?.decision === "returned")).map(({ id, title, date }) => ({ id, title, date }));
+  const selected = open.find(request => request.id === (statuses.get(requestId ?? "")?.requestId ?? requestId))?.id;
   const selectedReview = selected ? statuses.get(selected)?.review : null;
-  const completed = funding.filter(record => statuses.has(record.id));
+  const completed = canonical.filter(record => statuses.has(record.id));
 
   return (
     <section className="panel mt-5" aria-labelledby="funding-report-title">
@@ -71,7 +73,7 @@ export default function FundingReports({ records, statuses, saved, requestId }: 
         <DatedList rows={completed.map(record => ({ id: record.id, date: record.receivedAt, content: (
             <li className="flex flex-wrap items-baseline justify-between gap-2 py-2.5" key={record.id}>
               <span className="wrap-anywhere font-semibold text-navy">{record.title}</span>
-              <span className="text-sm text-ink-soft">{statuses.get(record.id)?.label}</span>
+              <span className="text-sm text-ink-soft">{statuses.get(record.id)?.label}</span><div className="basis-full"><ReviewComments kind="report" id={record.id} /></div>
             </li>
           ) }))} />
       )}

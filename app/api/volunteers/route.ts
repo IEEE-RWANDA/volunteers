@@ -45,6 +45,9 @@ async function submitFundingReport(form: FormData, email: string) {
   if (!request) return bad("Funding request not found.", 404);
   if (!request.releasedAt) return bad("You can submit a report after funds are released.", 409);
   const previous = await fundingReport(requestId);
+  if (previous && previous.requestId !== requestId) {
+    return bad("These releases share an activity report. Select the consolidated activity to resubmit.", 409);
+  }
   if (previous && previous.review?.decision !== "returned") {
     return bad("This report has already been submitted for review.", 409);
   }
@@ -72,6 +75,7 @@ async function submitFundingReport(form: FormData, email: string) {
   const report: FundingReport = {
     requestId, title: request.title, committee: request.committee, submittedBy: email,
     receivedAt: new Date().toISOString(), photos, vtools, socialPost, attachments: [],
+    ...(previous?.coveredReleases ? { eventId: previous.eventId, coveredReleases: previous.coveredReleases } : {}),
   };
   const batch = randomUUID();
   const files = [];

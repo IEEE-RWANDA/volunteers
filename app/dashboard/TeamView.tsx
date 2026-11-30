@@ -1,8 +1,10 @@
+import { formatUsd, usdCents } from "@/lib/fund-amounts";
 import FundingReportTable from "./FundingReportTable";
 import ActionModal from "./ActionModal";
 import AdminFundBalances from "./AdminFundBalances";
 import { treasuryHistoryOwner } from "./TreasuryHistory";
 import ReportAttachment from "./ReportAttachment";
+import ReviewComments from "./ReviewComments";
 import AdminWorkflowTabs from "./AdminWorkflowTabs";
 import type { getTeamAccess } from "@/lib/session";
 import { listFundingReports, reportStatus } from "@/lib/funding-reports";
@@ -159,6 +161,7 @@ export default async function TeamView({ access, status }: { access: Access; sta
                                   <div className="col-span-2"><dt className="text-xs text-ink-soft">Organization</dt><dd className="mt-1 wrap-anywhere text-navy">{unit}</dd></div>
                                   <div className="col-span-2"><dt className="text-xs text-ink-soft">Submitted (CAT)</dt><dd className="mt-1 text-navy">{date(report.receivedAt)}</dd></div>
                                 </dl>
+                                {report.coveredReleases && <section className="rounded-lg border border-line p-3"><h3 className="font-semibold text-navy">Releases covered by this activity report</h3><ul className="mt-2 divide-y divide-line">{[...report.coveredReleases].sort((a, b) => b.releasedAt.localeCompare(a.releasedAt)).map(release => <li key={release.requestId} className="flex flex-wrap justify-between gap-2 py-2"><span>{release.releasedAt}{release.paymentId && ` · Payment ${release.paymentId}`}</span><strong>{release.amount}</strong></li>)}</ul><p className="mt-2 border-t border-line pt-2 font-semibold text-navy">Total released: {formatUsd(report.coveredReleases.reduce((total, release) => total + usdCents(release.amount.replace(/\s*USD$/, "")), 0))}</p></section>}
                                 <section><h3 className="mb-2 font-semibold text-navy">Activity links</h3><div className="flex flex-wrap gap-x-4 gap-y-2">
                                   <a className="action-link" href={report.photos} target="_blank" rel="noreferrer">Event photos</a>
                                   <a className="action-link" href={report.vtools} target="_blank" rel="noreferrer">vTools event</a>
@@ -177,12 +180,13 @@ export default async function TeamView({ access, status }: { access: Access; sta
                                 {report.review?.comments && (
                                   <section className={`rounded-lg border p-3 ${report.review.decision === "returned" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}><h3 className="font-semibold">Review comments</h3><p className="mt-2 whitespace-pre-wrap wrap-anywhere">{report.review.comments}</p></section>
                                 )}
+                                {report.review && <ReviewComments kind="report" id={report.requestId} reviewer />}
                                 {!report.review && (
                                   <form action={reviewReport} className="space-y-3 pt-2" aria-label={`Review report for ${report.title}`}>
                                     <input type="hidden" name="requestId" value={report.requestId} />
                                     <input type="hidden" name="version" value={report.version} />
                                     <label className="block text-sm font-semibold">Review comments
-                                      <textarea className="login-input" name="comments" rows={2} maxLength={2000} />
+                                      <textarea className="login-input" name="comments" rows={4} maxLength={2000} placeholder="Explain the decision and any changes the volunteer needs to make." />
                                     </label>
                                     <p className="text-xs text-ink-soft">Comments are required when sending a report back.</p>
                                     <div className="flex flex-wrap gap-2">

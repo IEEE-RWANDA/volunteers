@@ -9,6 +9,7 @@ import { calendarEventState, eventCalendarDecision } from "@/lib/event-calendar"
 import EventSubmissionTable, { EventCalendarStatus } from "./EventSubmissionTable";
 import ActionModal from "./ActionModal";
 import CalendarEventActions from "./CalendarEventActions";
+import ReviewComments from "./ReviewComments";
 
 const calendarMessages: Record<string, string> = {
   "calendar-published": "Event published to the public calendar.",
@@ -69,6 +70,7 @@ export default async function AdminEvents({ viewer, status }: { viewer: string; 
                     <th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">
                       <ActionModal label={`View ${event.title}`} title={event.title} icon="role" trigger={<span>{event.title}</span>}>
                         <div className="space-y-4 text-sm font-normal">
+                          <ReviewComments kind="event" id={event.id} reviewer={permission.canReview} />
                           {event.eventPoster && <a href={`/api/public-events/${event.id}/poster/${event.eventPoster.id}`} className="action-link" target="_blank" rel="noopener noreferrer">View submitted poster</a>}
                           <div><h3 className="font-semibold text-navy">Public description</h3><p className="mt-1 whitespace-pre-wrap wrap-anywhere text-ink-soft">{description || "Public description required before approval"}</p></div>
                           {viewer === treasuryHistoryOwner && eventTreasuryNotes(event) && <div className="rounded-md border border-line bg-paper-2 p-3"><h3 className="font-semibold text-navy">Private treasury notes</h3><p className="mt-1 whitespace-pre-wrap wrap-anywhere text-ink-soft">{eventTreasuryNotes(event)}</p></div>}

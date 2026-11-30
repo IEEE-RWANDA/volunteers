@@ -19,7 +19,7 @@ export async function reviewReport(form: FormData) {
   if ((decision !== "approved" && decision !== "returned") ||
       comments.length > 2000 || (decision === "returned" && !comments)) finish("report-comments");
   const report = await fundingReport(id);
-  if (!report || String(report.version) !== form.get("version") || report.review) finish("report-state");
+  if (!report || report.requestId !== id || String(report.version) !== form.get("version") || report.review) finish("report-state");
   try {
     await saveReportReview(id, report.version, {
       decision, comments, reviewedAt: new Date().toISOString(), reviewedBy: access.email,

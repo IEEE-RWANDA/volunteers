@@ -1,4 +1,5 @@
 import DatedTable from "./DatedTable";
+import ReviewComments from "./ReviewComments";
 import { eventForVolunteerForm, eventTreasuryNotes } from "@/lib/event-descriptions";
 import { treasuryHistoryOwner } from "./TreasuryHistory";
 import Link from "next/link";
@@ -23,7 +24,7 @@ export default async function OwnEvents({ email, editId, saved, organizers, even
       <h2 id="your-events-title" className="panel-title">Your events and activities</h2>
       <DatedTable label="Your events and activities" headings={["Activity", "Starts (CAT)", "Calendar", ""]} rows={events.map(event => {
             const state = calendarEventState(event, decisions.get(event.id));
-            return { id: event.id, date: event.date, content: <tr key={event.id}><th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">{event.title}</th><td className="px-3 py-3 text-ink-soft">{event.date.replace("T", " ")}</td><td className="px-3 py-3 text-ink-soft">{state.published ? "Published" : state.approved ? "Approved for publication" : state.updating ? "Changes need review" : "Needs review"}</td><td className="px-3 py-3"><Link className="action-link" href={`/?section=events&edit=${event.id}#event-form`} aria-label={`Edit ${event.title}`}>Edit</Link></td></tr> };
+            return { id: event.id, date: event.date, content: <tr key={event.id}><th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">{event.title}</th><td className="px-3 py-3 text-ink-soft">{event.date.replace("T", " ")}</td><td className="px-3 py-3 text-ink-soft">{state.published ? "Published" : state.approved ? "Approved for publication" : state.updating ? "Changes need review" : "Needs review"}</td><td className="px-3 py-3"><Link className="action-link" href={`/?section=events&edit=${event.id}#event-form`} aria-label={`Edit ${event.title}`}>Edit</Link><ReviewComments kind="event" id={event.id} /></td></tr> };
           })} />
     </section>}
     <section id="event-form" className="panel scroll-mt-24">
