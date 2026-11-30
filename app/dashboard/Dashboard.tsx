@@ -1,4 +1,5 @@
 import { formatUsd } from "@/lib/fund-amounts";
+import FundingApprovalProgress from "./FundingApprovalProgress";
 import { fundsForVolunteer, listedFunds } from "@/lib/listed-funds";
 import Image from "next/image";
 import Link from "next/link";
@@ -149,6 +150,7 @@ export default async function Dashboard({ email, params }: { email: string; para
                           <p className="mt-1 wrap-anywhere text-sm text-ink-soft">Funding sources · {[...(record.fundAllocations?.map(item => `${item.name} (${formatUsd(item.cents)})`) ?? record.listedFunds?.map(item => item.name) ?? []), record.fundingSource].filter(Boolean).join(", ")}</p>
                         ) : null}
                         {record.organizers?.length ? <p className="mt-1 wrap-anywhere text-sm text-ink-soft">{record.kind === "event" ? "Volunteers" : "Organizers"}: {record.organizers.map(member => member.name).join(", ")}</p> : null}
+                        {record.kind === "funding" && <FundingApprovalProgress approvals={record.fundingApprovals} />}
                       </div>
                       <span className="shrink-0 rounded-full bg-paper-2 px-2.5 py-1 text-xs font-semibold text-navy">{reportStatuses.get(record.id)?.label ?? (record.releasedAt ? "Funds released" : record.approvedAt ? "Approved" : "Submitted")}</span>
                     </li>

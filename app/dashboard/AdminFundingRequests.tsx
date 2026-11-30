@@ -125,7 +125,7 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                                 request.receiptsAcknowledgedAt && index === (request.invoiceCount ?? 1) + 2 ? "One-page event description" :
                                 request.receiptsAcknowledgedAt && index === (request.invoiceCount ?? 1) + 3 ? "Event poster" : ""
                               );
-                              return <ReportAttachment key={index} href={`/api/funding-requests/${request.id}/${index}`} label={`${category ? `${category} · ` : ""}${file}`} pdf={/\.pdf$/i.test(file)} />;
+                              return <ReportAttachment key={index} href={`/api/funding-requests/${request.id}/${index}`} label={`${category ? `${category} · ` : ""}${file}`} pdf={/\.pdf$/i.test(file)} excel={/\.xlsx$/i.test(file)} />;
                             })}
                           </div></div>
                         )}
