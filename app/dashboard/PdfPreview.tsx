@@ -18,15 +18,22 @@ export default function PdfPreview({ href, label }: { href: string; label: strin
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     let task: PDFDocumentLoadingTask | undefined;
     void (async () => {
       try {
-        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        const [pdfjs, bytes] = await Promise.all([
+          import("pdfjs-dist/legacy/build/pdf.mjs"),
+          fetch(href, { credentials: "same-origin", cache: "no-store", signal: controller.signal }).then(async response => {
+            if (!response.ok) throw new Error("PDF download failed");
+            return new Uint8Array(await response.arrayBuffer());
+          }),
+        ]);
         if (cancelled) return;
         const assets = `/pdfjs/${pdfjs.version}/`;
         pdfjs.GlobalWorkerOptions.workerSrc = assets + "pdf.worker.min.mjs";
         task = pdfjs.getDocument({
-          url: href, withCredentials: true,
+          data: bytes,
           cMapUrl: assets + "cmaps/", cMapPacked: true,
           standardFontDataUrl: assets + "standard_fonts/", wasmUrl: assets + "wasm/",
           disableWorkerRendering: true,
@@ -37,7 +44,7 @@ export default function PdfPreview({ href, label }: { href: string; label: strin
         if (!cancelled) setError("The PDF could not be displayed. Close and reopen the preview, or download the document.");
       }
     })();
-    return () => { cancelled = true; void task?.destroy().catch(() => {}); };
+    return () => { cancelled = true; controller.abort(); void task?.destroy().catch(() => {}); };
   }, [href]);
 
   useEffect(() => {
