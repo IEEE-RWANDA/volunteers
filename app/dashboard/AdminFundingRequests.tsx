@@ -1,5 +1,6 @@
 import FundingRequestTable from "./FundingRequestTable";
 import ActionModal from "./ActionModal";
+import ReportAttachment from "./ReportAttachment";
 import { volunteerUnits } from "@/lib/volunteer-units";
 import { formatUsd } from "@/lib/fund-amounts";
 import { allFundingRequests, volunteerEvents } from "@/lib/volunteer-store";
@@ -116,18 +117,16 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                         )}
                         {request.attachments.length > 0 && (
                           <div className="rounded-lg border border-line p-3"><h3 className="mb-2 font-semibold text-navy">Supporting documents</h3><div className="flex flex-col gap-2">
-                            {request.attachments.map((file, index) => (
-                              <a className="action-link wrap-anywhere" key={index} href={`/api/funding-requests/${request.id}/${index}`}>
-                                {request.attachmentLabels?.[index] ? `${request.attachmentLabels[index]} · ` : <>
-                                {request.vtools && index === 0 && "Budget expense sheet · "}
-                                {request.vtools && index >= 1 && index <= (request.invoiceCount ?? 1) && "Invoice · "}
-                                {request.receiptsAcknowledgedAt && index === (request.invoiceCount ?? 1) + 1 && "Funding approval email · "}
-                                {request.receiptsAcknowledgedAt && index === (request.invoiceCount ?? 1) + 2 && "One-page event description · "}
-                                {request.receiptsAcknowledgedAt && index === (request.invoiceCount ?? 1) + 3 && "Event poster · "}
-                                </>}
-                                {file}
-                              </a>
-                            ))}
+                            {request.attachments.map((file, index) => {
+                              const category = request.attachmentLabels?.[index] || (
+                                request.vtools && index === 0 ? "Budget expense sheet" :
+                                request.vtools && index >= 1 && index <= (request.invoiceCount ?? 1) ? "Invoice" :
+                                request.receiptsAcknowledgedAt && index === (request.invoiceCount ?? 1) + 1 ? "Funding approval email" :
+                                request.receiptsAcknowledgedAt && index === (request.invoiceCount ?? 1) + 2 ? "One-page event description" :
+                                request.receiptsAcknowledgedAt && index === (request.invoiceCount ?? 1) + 3 ? "Event poster" : ""
+                              );
+                              return <ReportAttachment key={index} href={`/api/funding-requests/${request.id}/${index}`} label={`${category ? `${category} · ` : ""}${file}`} pdf={/\.pdf$/i.test(file)} />;
+                            })}
                           </div></div>
                         )}
                         {request.receiptsAcknowledgedAt && <p className="mt-2 text-sm text-ink-soft">Receipts policy acknowledged{request.receiptFormatAcknowledged && " · EBM or POS receipts confirmed"}</p>}
