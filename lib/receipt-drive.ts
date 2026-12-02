@@ -58,6 +58,31 @@ export async function readDriveReceipt(id: string) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+export async function convertWorkbookToPdf(name: string, bytes: Uint8Array) {
+  const folder = process.env.RECEIPT_DRIVE_FOLDER_ID;
+  if (!folder) throw new Error("Receipt Drive folder is not configured");
+  const boundary = randomUUID();
+  const body = Buffer.concat([
+    Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: `${name} preview`, mimeType: "application/vnd.google-apps.spreadsheet", parents: [folder] })}\r\n--${boundary}\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n`),
+    Buffer.from(bytes), Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id", {
+    method: "POST", headers: { ...await authorization(), "Content-Type": `multipart/related; boundary=${boundary}` }, body: Uint8Array.from(body), cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Workbook preview conversion failed");
+  const { id } = await response.json();
+  if (typeof id !== "string" || !/^[\w-]+$/.test(id)) throw new Error("Invalid workbook preview ID");
+  try {
+    const pdf = await fetch(`https://www.googleapis.com/drive/v3/files/${id}/export?mimeType=application%2Fpdf`, { headers: await authorization(), cache: "no-store" });
+    if (!pdf.ok) throw new Error("Workbook PDF export failed");
+    const result = new Uint8Array(await pdf.arrayBuffer());
+    if (new TextDecoder().decode(result.subarray(0, 5)) !== "%PDF-") throw new Error("Invalid workbook PDF preview");
+    return result;
+  } finally {
+    await trashDriveReceipt(id);
+  }
+}
+
 export async function trashDriveReceipt(id: string) {
   const response = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?supportsAllDrives=true`, {
     method: "PATCH",
