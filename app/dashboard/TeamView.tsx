@@ -174,6 +174,7 @@ export default async function TeamView({ access, status }: { access: Access; sta
                                       href={`/api/funding-reports/${report.requestId}/${index}?version=${report.version}`}
                                       label={`${file.type} · ${file.name}`}
                                       pdf={/\.pdf$/i.test(file.name)}
+                                      excel={/\.xlsx$/i.test(file.name)}
                                     />
                                   ))}
                                 </div>{!report.attachments.length && <p className="text-ink-soft">No documents attached.</p>}</section>

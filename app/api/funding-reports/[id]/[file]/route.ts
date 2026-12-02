@@ -2,6 +2,7 @@ import { readDriveReceipt } from "@/lib/receipt-drive";
 import { fundingReport } from "@/lib/funding-reports";
 import { getTeamAccess } from "@/lib/session";
 import { privateAttachmentResponse, readIntakeFile } from "@/lib/volunteer-store";
+import { workbookPreviewResponse } from "@/lib/workbook-preview";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; file: string }> }) {
   const access = await getTeamAccess();
@@ -14,6 +15,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const report = await fundingReport(id, version === null ? undefined : Number(version));
   const attachment = report?.attachments[Number(file)];
   if (!attachment) return new Response(null, { status: 404 });
+  if (query.get("preview") === "workbook") {
+    return workbookPreviewResponse(attachment.name, attachment.driveFileId ? null : await readIntakeFile(attachment.path), attachment.driveFileId);
+  }
   const bytes = attachment.driveFileId
     ? await readDriveReceipt(attachment.driveFileId)
     : await readIntakeFile(attachment.path);
