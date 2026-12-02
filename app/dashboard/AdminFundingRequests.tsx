@@ -8,6 +8,7 @@ import { allFundingRequests, volunteerEvents } from "@/lib/volunteer-store";
 import { kigaliToday } from "@/lib/volunteer-hours";
 import { approveRequest, recordRelease } from "./funding-actions";
 import type { OfficerTitle } from "@/lib/session";
+import { fundingReportStatuses } from "@/lib/funding-reports";
 
 const messages: Record<string, { text: string; error?: boolean }> = {
   "funding-balance": { text: "A selected fund no longer has enough available. The release was not recorded.", error: true },
@@ -23,6 +24,7 @@ const messages: Record<string, { text: string; error?: boolean }> = {
 
 export default async function AdminFundingRequests({ status, officerTitle }: { status?: string; officerTitle?: OfficerTitle }) {
   const [requests, events, units] = await Promise.all([allFundingRequests(), volunteerEvents(), volunteerUnits()]);
+  const reports = await fundingReportStatuses(requests.map(request => request.id));
   const eventsById = new Map(events.map(event => [event.id, event]));
   const unitNames = new Map(units.map(unit => [unit.id, unit.label]));
   const eventIds = new Set(events.map(event => event.id));
@@ -49,9 +51,10 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                 const linked = eventsById.get(request.fundingEventId ?? "");
                 const unit = unitNames.get(linked?.eventUnitId ?? "") ?? linked?.committee ?? request.committee;
                 const requestStatus = request.releasedAt ? "Released" : request.approvedAt ? "Approved" : "Pending";
+                const reportApproved = Boolean(request.releasedAt && reports.get(request.id)?.review?.decision === "approved");
                 const approvalsComplete = Number(approvedRoles.has("Chair")) + Number(approvedRoles.has("Treasurer")) + Number(approvedRoles.has("Vice Chair") || approvedRoles.has("Secretary"));
                 return { id: request.id, date: request.date || request.receivedAt, title: request.title, sources, volunteer: request.email || request.submittedBy, volunteerName: request.leadVolunteerName ?? "", unit, status: requestStatus, content: (
-                  <tr key={request.id} className="align-top">
+                  <tr key={request.id} className={`align-top ${reportApproved ? "bg-emerald-50" : ""}`}>
                     <th scope="row" className="wrap-anywhere px-3 py-3 font-semibold text-navy">
                       {request.fundingEventId && eventIds.has(request.fundingEventId) ? (
                         <a className="action-link" href={`/?section=team&tab=events#activity-${request.fundingEventId}`}>
@@ -77,6 +80,7 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                           <svg aria-hidden="true" className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{request.releasedAt ? <><path d="m5 12 4 4L19 6" /><path d="M19 13v6H5V5h9" /></> : request.approvedAt ? <path d="m5 12 4 4L19 6" /> : <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>}</svg>
                           {requestStatus}
                         </span>
+                        {reportApproved && <span className="text-xs font-semibold text-emerald-800">✓ Report approved</span>}
                         {!request.approvedAt && !request.releasedAt && <div className="w-28"><p className="text-xs text-ink-soft">{approvalsComplete} of 3 approvals</p><div className="mt-1 flex gap-1" aria-hidden="true">{[0, 1, 2].map(step => <span key={step} className={`h-1 flex-1 rounded-full ${step < approvalsComplete ? "bg-blue" : "bg-line"}`} />)}</div></div>}
                         {request.releasedAt && <div className="text-xs leading-relaxed"><p className="font-semibold text-navy">{request.releasedAmount}</p><time className="text-ink-soft" dateTime={request.releasedAt}>{request.releasedAt.slice(0, 10)}</time></div>}
                       </div>
