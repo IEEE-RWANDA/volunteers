@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { listIntakeRecords, readIntakeJson, removeIntakeFiles, saveIntakeFile } from "./volunteer-store";
 
 export const unitTypes = {
+  subsection: "Subsection",
   chapter: "Chapter",
   branch: "Student branch",
   branchChapter: "Student branch chapter",
@@ -20,6 +21,9 @@ export async function volunteerUnits() {
   const paths = await listIntakeRecords("volunteer-units");
   const units = (await Promise.all(paths.map(path => readIntakeJson<Unit>(path))))
     .filter((unit): unit is Unit => unit !== null && !unit.deletedAt);
+  if (!units.some(unit => unit.type === "subsection" && unit.name === "IEEE Rwanda Subsection")) {
+    units.push({ id: "rwanda-subsection", name: "IEEE Rwanda Subsection", type: "subsection" });
+  }
   const byId = new Map(units.map(unit => [unit.id, unit]));
   return units.map(unit => ({
     ...unit,

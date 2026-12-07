@@ -36,7 +36,7 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
     });
   const activity = activities.find(item => item.id === activityId);
   const funding = kind === "funding";
-  const fundOptions = funds.filter(fund => (!activity || !fund.unitId || fund.unitId === activity.unitId) && (fund.remainingCents > 0 || selectedFunds.includes(fund.id))).map(fund => ({
+  const fundOptions = funds.filter(fund => (!activity || !fund.unitId || fund.unitId === activity.unitId) && (!fund.eventId || fund.eventId === activity?.id) && (fund.remainingCents > 0 || selectedFunds.includes(fund.id))).map(fund => ({
     id: fund.id, name: fund.name, committee: `${fund.unitName ? fund.unitName + " · " : ""}${formatUsd(fund.remainingCents)} left`,
   }));
 
@@ -64,8 +64,8 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
       }
       for (const id of selectedFunds) {
         const fund = funds.find(item => item.id === id);
-        if (fund?.unitId && fund.unitId !== activity?.unitId) {
-          setResult({ error: "Select funds assigned to this activity’s organization." });
+        if ((fund?.unitId && fund.unitId !== activity?.unitId) || (fund?.eventId && fund.eventId !== activity?.id)) {
+          setResult({ error: "Select funds assigned to this activity and its organization." });
           return;
         }
         const amount = fundAmounts[id]?.trim() ?? "";
@@ -131,7 +131,7 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
                 const unitId = activities.find(item => item.id === id)?.unitId;
                 setSelectedFunds(current => current.filter(fundId => {
                   const fund = funds.find(item => item.id === fundId);
-                  return fund && (!fund.unitId || fund.unitId === unitId);
+                  return fund && (!fund.unitId || fund.unitId === unitId) && (!fund.eventId || fund.eventId === id);
                 }));
               }} field={field} multiple={false} />
               {activity?.fundingBlockedReason && <p role="status" className="mt-2 text-sm text-red-700">{activity.fundingBlockedReason}</p>}

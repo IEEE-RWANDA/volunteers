@@ -6,12 +6,12 @@ import DateOrderSelect from "./DateOrderSelect";
 import { formatUsd } from "@/lib/fund-amounts";
 import { fundReleaseStatus } from "@/lib/fund-release-status";
 
-type Assignment = { volunteerEmail: string; unitId: string; unitName: string };
+type Assignment = { volunteerEmail: string; unitId: string; unitName: string; eventId?: string; eventTitle?: string };
 const FundAssignments = createContext<{ assignments: Record<string, Assignment>; update: (id: string, assignment: Assignment) => void }>({ assignments: {}, update: () => {} });
 export const useFundAssignments = () => useContext(FundAssignments);
 
 type Option = { id: string; label: string };
-type Row = { id: string; name: string; reference: string; date: string; volunteerEmail?: string; unitId?: string; incoming: number; released: number; balance: number; content: ReactNode };
+type Row = { id: string; name: string; reference: string; date: string; volunteerEmail?: string; unitId?: string; eventId?: string; eventTitle?: string; incoming: number; released: number; balance: number; content: ReactNode };
 
 export default function FundBalancesTable({ rows, volunteers, units }: { rows: Row[]; volunteers: Option[]; units: Option[] }) {
   const [assignments, setAssignments] = useState<Record<string, Assignment>>({});
@@ -21,7 +21,7 @@ export default function FundBalancesTable({ rows, volunteers, units }: { rows: R
   const [volunteer, setVolunteer] = useState("");
   const [unit, setUnit] = useState("");
   const [releaseStatus, setReleaseStatus] = useState("");
-  const visible = orderByDate(rows.map(row => ({ ...row, ...assignments[row.id] })).filter(row => (!query || `${row.name} ${row.reference}`.toLowerCase().includes(query)) &&
+  const visible = orderByDate(rows.map(row => ({ ...row, ...assignments[row.id] })).filter(row => (!query || `${row.name} ${row.reference} ${row.eventTitle ?? ""}`.toLowerCase().includes(query)) &&
     (!volunteer || (volunteer === "unassigned" ? !row.volunteerEmail : row.volunteerEmail === volunteer)) &&
     (!unit || (unit === "unassigned" ? !row.unitId : row.unitId === unit)) &&
     (!releaseStatus || fundReleaseStatus(row) === releaseStatus)), row => row.date, dateOrder);

@@ -3,8 +3,8 @@ import { fundingReport } from "./funding-reports";
 import { usdCents } from "./fund-amounts";
 import type { FundAllocation, Submission } from "./volunteer-intake";
 
-type ListedFund = { id: string; name: string; amount?: string; cents?: number; volunteerEmail?: string; unitId?: string; unitName?: string; treasuryRowId?: string; receivedAt?: string };
-export type FundBalance = { id: string; name: string; remainingCents: number; assignedCents?: number; unitId?: string; unitName?: string; receivedAt?: string };
+type ListedFund = { id: string; name: string; amount?: string; cents?: number; volunteerEmail?: string; unitId?: string; unitName?: string; treasuryRowId?: string; receivedAt?: string; eventId?: string; eventTitle?: string };
+export type FundBalance = { id: string; name: string; remainingCents: number; assignedCents?: number; unitId?: string; unitName?: string; receivedAt?: string; eventId?: string; eventTitle?: string };
 
 export async function listedFunds(releases?: Awaited<ReturnType<typeof allocatedReleases>>): Promise<(FundBalance & { volunteerEmail?: string; treasuryRowId?: string })[]> {
   const [paths, ledger, baseline] = await Promise.all([listIntakeRecords("listed-funds"), releases ?? allocatedReleases(),
@@ -25,6 +25,8 @@ export async function listedFunds(releases?: Awaited<ReturnType<typeof allocated
       volunteerEmail: fund.volunteerEmail,
       unitId: fund.unitId,
       unitName: fund.unitName,
+      eventId: fund.eventId,
+      eventTitle: fund.eventTitle,
       treasuryRowId: fund.treasuryRowId,
       receivedAt: fund.receivedAt,
       assignedCents: available,
@@ -36,7 +38,7 @@ export async function listedFunds(releases?: Awaited<ReturnType<typeof allocated
 export async function fundsForVolunteer(email: string): Promise<FundBalance[]> {
   return (await listedFunds())
     .filter(fund => fund.volunteerEmail === email)
-    .map(({ id, name, remainingCents, unitId, unitName }) => ({ id, name, remainingCents, unitId, unitName }));
+    .map(({ id, name, remainingCents, unitId, unitName, eventId, eventTitle }) => ({ id, name, remainingCents, unitId, unitName, eventId, eventTitle }));
 }
 
 export function allocationTotal(allocations: FundAllocation[]) {
@@ -75,7 +77,7 @@ export async function releaseFunding(request: Submission, email: string, date: s
     const event = request.fundingEventId ? await readIntakeJson<Submission>(`records/${request.fundingEventId}.json`) : null;
     if (allocations.some(item => {
       const fund = funds.find(fund => fund.id === item.id);
-      return fund && ((fund.volunteerEmail && fund.volunteerEmail !== request.submittedBy) || (fund.unitId && fund.unitId !== event?.eventUnitId));
+      return fund && ((fund.volunteerEmail && fund.volunteerEmail !== request.submittedBy) || (fund.unitId && fund.unitId !== event?.eventUnitId) || (fund.eventId && fund.eventId !== request.fundingEventId));
     })) return "funding-assignment";
     if (allocations.some(item => item.cents > (funds.find(fund => fund.id === item.id)?.remainingCents ?? 0))) {
       return "funding-balance";

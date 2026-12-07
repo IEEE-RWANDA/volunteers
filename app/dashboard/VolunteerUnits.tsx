@@ -7,6 +7,7 @@ import { canDeleteUnit, canDesignateUnitChair, canManageAllUnits, canManageUnit,
 import { addUnitRole, assignUnit, createUnit, deleteUnit, editUnit, giveUnitBadge, reviewUnitApplication, updateUnitBadge } from "./team-actions";
 
 const organizationGroups = [
+  { type: "subsection", title: "Subsection", empty: "No subsection organization has been added.", createTitle: "Create a subsection organization" },
   { type: "chapter", title: "Chapters", empty: "No chapters have been added.", createTitle: "Create a chapter" },
   { type: "branch", title: "Student branches", empty: "No student branches have been added.", createTitle: "Create a student branch" },
   { type: "affinity", title: "Affinity groups", empty: "No affinity groups have been added.", createTitle: "Create an affinity group" },
@@ -121,7 +122,7 @@ export default async function VolunteerUnits({ members, viewer, admin = false, s
     </ActionModal>;
   }
 
-  function createUnitForm(type: "chapter" | "branch" | "affinity", parentId?: never): ReactNode;
+  function createUnitForm(type: "subsection" | "chapter" | "branch" | "affinity", parentId?: never): ReactNode;
   function createUnitForm(type: "branchChapter" | "branchAffinity", parentId: string): ReactNode;
   function createUnitForm(type: keyof typeof unitTypes, parentId = "") {
     const child = type === "branchChapter" || type === "branchAffinity";
