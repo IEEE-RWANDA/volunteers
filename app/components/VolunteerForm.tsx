@@ -9,6 +9,7 @@ import type { FundBalance } from "@/lib/listed-funds";
 import RequestPicker from "./RequestPicker";
 import { useRouter } from "next/navigation";
 import { attachmentLimit, fundingRequestAttachmentCount, type OrganizerOption, type Submission } from "@/lib/volunteer-intake";
+import { compressFormFiles } from "@/lib/compress-upload";
 
 const field = "mt-1 block w-full min-w-0 rounded-md border border-line bg-paper px-3 py-2.5 font-normal text-ink focus:border-blue focus:outline-2 focus:outline-blue/30";
 
@@ -54,6 +55,7 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
     }
     const form = event.currentTarget;
     const data = new FormData(form);
+    await compressFormFiles(data, ["invoice", "approvalEmail", "eventPoster"]);
     if (funding && !data.getAll("organizer").length) {
       setResult({ error: "Select at least one volunteer for the organizing committee." });
       return;
@@ -259,6 +261,7 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
                 Invoices
                 <input name="invoice" type="file" className={field} accept=".pdf,.png,.jpg,.jpeg" multiple required />
                 <span className="mt-1 block font-normal text-ink-soft">The invoices must add up to the full amount requested.</span>
+                <span className="mt-1 block font-normal text-ink-soft">Large JPG, PNG, and PDF invoices are optimized automatically when possible.</span>
               </label>
             </fieldset>
             <fieldset className="space-y-3 rounded-md border border-line bg-paper-2 p-3 @min-[440px]:mt-auto">

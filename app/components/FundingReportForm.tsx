@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { attachmentCount, attachmentLimit } from "@/lib/volunteer-intake";
+import { compressFormFiles } from "@/lib/compress-upload";
 
 export default function FundingReportForm({ requests, selected, revision }: { requests: { id: string; title: string; date: string }[]; selected?: string; revision?: boolean }) {
   const router = useRouter();
@@ -13,6 +14,7 @@ export default function FundingReportForm({ requests, selected, revision }: { re
     event.preventDefault();
     if (pending) return;
     const data = new FormData(event.currentTarget);
+    await compressFormFiles(data, ["receipts"]);
     const files = Array.from(data.values()).filter((value): value is File => value instanceof File && value.size > 0);
     if (files.length > attachmentCount || files.reduce((total, file) => total + file.size, 0) > attachmentLimit) {
       setError("Attach up to five files totaling 4 MB or less.");
@@ -48,6 +50,7 @@ export default function FundingReportForm({ requests, selected, revision }: { re
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block min-w-0 text-sm font-semibold">Receipts
           <input className="login-input" type="file" name="receipts" accept=".pdf,.png,.jpg,.jpeg" multiple required />
+          <span className="mt-1 block font-normal text-ink-soft">Large JPG, PNG, and PDF receipts are optimized automatically when possible.</span>
         </label>
         <label className="block min-w-0 text-sm font-semibold">Expense sheet (.xlsx)
           <input className="login-input" type="file" name="expense" accept=".xlsx" required />
