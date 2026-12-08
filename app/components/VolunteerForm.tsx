@@ -17,7 +17,7 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ id?: string; error?: string }>({});
-  const [organizationId, setOrganizationId] = useState(editing?.record.eventUnitId ?? "");
+  const [organizationIds, setOrganizationIds] = useState<string[]>(editing?.record.eventUnitIds ?? (editing?.record.eventUnitId ? [editing.record.eventUnitId] : []));
   const [committeeSelection, setCommitteeSelection] = useState<string[]>(editing?.committeeIds ?? []);
   const [selection, setSelection] = useState<string[]>(editing?.volunteerIds ?? []);
   const [selectedFunds, setSelectedFunds] = useState<string[]>(initialFund ? [initialFund] : []);
@@ -25,9 +25,10 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
   const previousFundAmounts = useRef<Record<string, string>>({});
   const [activityId, setActivityId] = useState("");
   const draft = useFormDraft(draftKey(contactEmail, editing ? `event:${editing.record.id}:${editing.record.revision ?? 0}` : kind), formRef,
-    () => ({ selection, committeeSelection, selectedFunds, fundAmounts, activityId, organizationId }), saved => {
-      const state = saved.state as { selection?: string[]; committeeSelection?: string[]; selectedFunds?: string[]; fundAmounts?: Record<string, string>; activityId?: string; organizationId?: string };
-      setOrganizationId(eventUnits.some(unit => unit.id === state.organizationId) ? state.organizationId! : "");
+    () => ({ selection, committeeSelection, selectedFunds, fundAmounts, activityId, organizationIds }), saved => {
+      const state = saved.state as { selection?: string[]; committeeSelection?: string[]; selectedFunds?: string[]; fundAmounts?: Record<string, string>; activityId?: string; organizationIds?: string[]; organizationId?: string };
+      const savedOrganizations = state.organizationIds ?? (state.organizationId ? [state.organizationId] : []);
+      setOrganizationIds(savedOrganizations.filter(id => eventUnits.some(unit => unit.id === id)));
       setCommitteeSelection((state.committeeSelection ?? []).filter(id => organizers.some(person => person.id === id)));
       setSelection((state.selection ?? []).filter(id => organizers.some(person => person.id === id)));
       setSelectedFunds((state.selectedFunds ?? []).filter(id => funds.some(fund => fund.id === id)));
@@ -102,7 +103,7 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
       setActivityId("");
       setSelection([]);
       setCommitteeSelection([]);
-      setOrganizationId("");
+      setOrganizationIds([]);
       setSelectedFunds([]);
       setFundAmounts({});
       setResult({ id: body.id });
@@ -172,7 +173,7 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
           {!funding && (
             <>
               <p className="text-sm text-ink-soft">You’ll be listed as the event lead and can record hours for the volunteers selected below once the event ends.</p>
-              <RequestPicker name="eventUnitId" label="Organization (required for funding)" placeholder="Select organization" searchLabel="Search organizations" emptyMessage="No organizations are available yet." options={eventUnits.map(unit => ({ id: unit.id, name: unit.label }))} selectedIds={organizationId ? [organizationId] : []} onChange={ids => setOrganizationId(ids[0] ?? "")} field={field} multiple={false} />
+              <RequestPicker name="eventUnitId" label="Organizations (add all that apply)" placeholder="Select organizations" searchLabel="Search organizations" emptyMessage="No organizations are available yet." options={eventUnits.map(unit => ({ id: unit.id, name: unit.label }))} selectedIds={organizationIds} onChange={setOrganizationIds} field={field} />
             </>
           )}
           <RequestPicker name="organizer" label={funding ? "Organizing committee" : "Volunteers"} placeholder="Select volunteers"
@@ -216,10 +217,6 @@ export default function VolunteerForm({ kind, contactEmail, organizers = [], fun
               </label>
             </>
           )}
-          {funding && <label className="block font-semibold">
-            Intended use of funds
-            <textarea name="intendedUse" rows={3} className={field} maxLength={1000} placeholder="Briefly describe what the requested funds will cover." required />
-          </label>}
           {!funding && <div className="space-y-2">
             <label className="block font-semibold">Event poster (optional)
               <input name="eventPoster" type="file" className={field} accept=".png,.jpg,.jpeg" />

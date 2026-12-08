@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { listIntakeRecords, readIntakeJson, removeIntakeFiles, saveIntakeFile } from "./volunteer-store";
+import { roster } from "./volunteer-roster";
 
 export const unitTypes = {
   subsection: "Subsection",
@@ -128,8 +129,11 @@ export async function assignVolunteerUnit(email: string, unitId: string) {
 
 export async function unitMemberships() {
   const paths = await listIntakeRecords("volunteer-memberships");
-  return (await Promise.all(paths.map(path => readIntakeJson<Membership>(path))))
-    .filter(membership => membership !== null);
+  const saved = (await Promise.all(paths.map(path => readIntakeJson<Membership>(path))))
+    .filter((membership): membership is Membership => membership !== null);
+  const linked = (await roster()).map(member => ({ email: member.email, unitId: "rwanda-subsection" }));
+  const seen = new Set(saved.map(item => `${item.email}:${item.unitId}`));
+  return [...saved, ...linked.filter(item => !seen.has(`${item.email}:${item.unitId}`))];
 }
 
 type UnitBadge = { id: string; email: string; unitId: string; label: string };

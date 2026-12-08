@@ -115,7 +115,6 @@ export default async function AdminFundingRequests({ status, officerTitle }: { s
                           </div>
                         )}
                         <section><h3 className="font-semibold text-navy">Activity details</h3><p className="mt-2 whitespace-pre-wrap wrap-anywhere text-ink-soft">{request.details}</p></section>
-                        {request.intendedUse && <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm text-ink-soft"><strong>Intended use of funds:</strong> {request.intendedUse}</p>}
                         {request.vtools && (
                           <p className="mt-2 text-sm">
                             <a className="action-link" href={request.vtools} target="_blank" rel="noreferrer">vTools event</a>

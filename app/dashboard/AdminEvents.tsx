@@ -63,7 +63,7 @@ export default async function AdminEvents({ viewer, status }: { viewer: string; 
                   const decision = decisions.get(event.id);
                   const state = calendarEventState(event, decision);
                   const description = publicEventDescription(event);
-                  const unit = unitNames.get(event.eventUnitId ?? "") ?? event.committee;
+                  const unit = event.eventUnitIds?.map(id => unitNames.get(id)).filter(Boolean).join(", ") || unitNames.get(event.eventUnitId ?? "") || event.committee;
                   const calendarStatus = state.published ? "Published" : state.approved ? state.updating ? "Update approved" : "Approved" : state.updating ? "Changes need review" : "Needs review";
                   return { id: event.id, date: event.date, title: event.title, location: event.location ?? "", unit, lead: event.submittedBy, status: calendarStatus, content: (
                   <tr id={`activity-${event.id}`} className="scroll-mt-5 align-top target:bg-paper-2" key={event.id}>
@@ -83,7 +83,7 @@ export default async function AdminEvents({ viewer, status }: { viewer: string; 
                                   { label: "Starts (CAT)", value: event.date.replace("T", " ") || "Not provided" },
                                   { label: "Ends (CAT)", value: event.end?.replace("T", " ") || "Not provided" },
                                   { label: "Location", value: event.location || "Not provided" },
-                                  { label: "Organization", value: unitNames.get(event.eventUnitId ?? "") ?? (event.committee || "Not provided") },
+                                  { label: "Organizations", value: event.eventUnitIds?.map(id => unitNames.get(id)).filter(Boolean).join(", ") || unitNames.get(event.eventUnitId ?? "") || (event.committee || "Not provided") },
                                   { label: "Submitted by / event lead", value: event.submittedBy },
                                   { label: "Contact email", value: event.email || "Not provided" },
                                   { label: "Organizing committee", value: event.organizers?.map(person => person.name).join(", ") || event.committee || "Not provided" },
@@ -113,7 +113,7 @@ export default async function AdminEvents({ viewer, status }: { viewer: string; 
                     </td>
                     <td className="wrap-anywhere px-3 py-3 text-ink-soft">{event.location || "Not provided"}</td>
                     <td className="wrap-anywhere px-3 py-3 text-ink-soft">
-                      <p>{unitNames.get(event.eventUnitId ?? "") ?? event.committee}</p>
+                      <p>{event.eventUnitIds?.map(id => unitNames.get(id)).filter(Boolean).join(", ") || unitNames.get(event.eventUnitId ?? "") || event.committee}</p>
                       <p className="mt-1">{event.submittedBy}</p>
                       {event.organizers?.length ? <p className="mt-1">Volunteers · {event.organizers.map(person => person.name).join(", ")}</p> : null}
                     </td>

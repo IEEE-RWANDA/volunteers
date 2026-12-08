@@ -26,6 +26,7 @@ export type Submission = {
   committee: string;
   organizers?: Organizer[];
   eventUnitId?: string;
+  eventUnitIds?: string[];
   eventBudget?: import("./event-budget").EventBudget;
   fundingEventId?: string;
   eventVolunteerEmails?: string[];

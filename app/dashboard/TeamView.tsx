@@ -127,7 +127,7 @@ export default async function TeamView({ access, status }: { access: Access; sta
                   const status = reportStatus(report.review).label;
                   const request = requestsById.get(report.requestId);
                   const event = eventsById.get(request?.fundingEventId ?? "");
-                  const unit = unitNames.get(event?.eventUnitId ?? "") ?? event?.committee ?? report.committee;
+                  const unit = event?.eventUnitIds?.map(id => unitNames.get(id)).filter(Boolean).join(", ") || unitNames.get(event?.eventUnitId ?? "") || event?.committee || report.committee;
                   const date = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Kigali" }).format(new Date(value));
                   return { id: report.requestId, date: report.receivedAt, title: report.title, volunteer: report.submittedBy, unit, status, documents: report.attachments.map(file => file.name).join(" "), content: (
 

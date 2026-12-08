@@ -152,12 +152,9 @@ export async function POST(request: Request) {
   const leadVolunteerName = field("leadVolunteerName");
   let committee = field("committee");
   let eventVolunteerEmails: string[] | undefined;
-  const eventUnitId = field("eventUnitId");
+  const eventUnitIds = [...new Set(form.getAll("eventUnitId").map(value => String(value).trim()).filter(Boolean))];
+  const eventUnitId = eventUnitIds[0] ?? "";
   const details = activity ? publicEventDescription(activity) : field("details");
-  const intendedUse = kind === "funding" ? field("intendedUse") : undefined;
-  if (kind === "funding" && (!intendedUse || intendedUse.length > 1000)) {
-    return bad("Briefly describe the intended use of funds (up to 1,000 characters).");
-  }
   const date = activity ? activity.date.slice(0, 10) : field("date");
   const end = field("end");
   const location = field("location");
@@ -175,8 +172,9 @@ export async function POST(request: Request) {
     return bad("Enter an end time after the start time and a location.");
   }
   if (!webLink(vtools)) return bad("Enter a valid vTools event link starting with https:// or http://.");
-  if (kind === "event" && eventUnitId && !(await volunteerUnits()).some(unit => unit.id === eventUnitId)) {
-    return bad("Select an existing unit for this event.");
+  if (kind === "event" && eventUnitIds.length) {
+    const units = await volunteerUnits();
+    if (eventUnitIds.some(id => !units.some(unit => unit.id === id))) return bad("Select existing units for this event.");
   }
   if (kind === "event" && field("acknowledgeVtools") !== "yes") {
     return bad("Confirm the IEEE Rwanda collaborator and contact email in vTools.");
@@ -244,8 +242,8 @@ export async function POST(request: Request) {
 
   const id = randomUUID();
   const record: Submission = {
-    id, kind, receivedAt: new Date().toISOString(), submittedBy: volunteer, title, email, committee, details, date, organizers, vtools, intendedUse,
-    ...(kind === "event" ? { publicDescription: details, end, location, eventVolunteerEmails, eventCommitteeEmails: committeeMembers.map(member => member.email), eventUnitId: eventUnitId || undefined, vtoolsAcknowledgedAt: new Date().toISOString() } : { amount, leadVolunteerName, fundingEventId: activity?.id, fundAllocations, invoiceCount: invoice.length, attachmentLabels: uploads.map(upload => upload.label), receiptFormatAcknowledged: true, receiptsAcknowledgedAt: new Date().toISOString() }),
+    id, kind, receivedAt: new Date().toISOString(), submittedBy: volunteer, title, email, committee, details, date, organizers, vtools,
+    ...(kind === "event" ? { publicDescription: details, end, location, eventVolunteerEmails, eventCommitteeEmails: committeeMembers.map(member => member.email), eventUnitId: eventUnitId || undefined, eventUnitIds: eventUnitIds.length ? eventUnitIds : undefined, vtoolsAcknowledgedAt: new Date().toISOString() } : { amount, leadVolunteerName, fundingEventId: activity?.id, fundAllocations, invoiceCount: invoice.length, attachmentLabels: uploads.map(upload => upload.label), receiptFormatAcknowledged: true, receiptsAcknowledgedAt: new Date().toISOString() }),
     attachments: uploads.map(upload => upload.name),
   };
   const poster = kind === "event" && uploads.length ? { id: randomUUID(), name: uploads[0].name, type: (/\.png$/i.test(uploads[0].name) ? "image/png" : "image/jpeg") as "image/png" | "image/jpeg" } : undefined;
@@ -257,7 +255,7 @@ export async function POST(request: Request) {
     const posterPath = poster ? `event-posters/${poster.id}` : undefined;
     try {
       if (posterPath) await saveIntakeFile(posterPath, uploads[0].bytes);
-      const updated = { ...editing, publicDescription: details, treasuryNotes: eventTreasuryNotes(editing) || undefined, eventPoster: poster ?? (field("removeEventPoster") === "yes" ? undefined : editing.eventPoster), title, email, committee, details, date, end, location, organizers, vtools, eventVolunteerEmails, eventCommitteeEmails: committeeMembers.map(member => member.email), eventUnitId: eventUnitId || undefined, vtoolsAcknowledgedAt: record.vtoolsAcknowledgedAt };
+      const updated = { ...editing, publicDescription: details, treasuryNotes: eventTreasuryNotes(editing) || undefined, eventPoster: poster ?? (field("removeEventPoster") === "yes" ? undefined : editing.eventPoster), title, email, committee, details, date, end, location, organizers, vtools, eventVolunteerEmails, eventCommitteeEmails: committeeMembers.map(member => member.email), eventUnitId: eventUnitId || undefined, eventUnitIds: eventUnitIds.length ? eventUnitIds : undefined, vtoolsAcknowledgedAt: record.vtoolsAcknowledgedAt };
       if (!await saveEventRevision(updated, baseRevision)) {
         if (posterPath) await removeIntakeFiles([posterPath]);
         return bad("This event was updated elsewhere. Reload it before saving again.", 409);
